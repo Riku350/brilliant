@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "enquiries": {
+      "studentName": { "type": "string", "maxLength": 100 },
+      "fatherName": { "type": "string", "maxLength": 100 },
+      "mobile": { "type": "string", "maxLength": 15 },
+      "classLevel": { "type": "string", "maxLength": 20 },
+      "schoolName": { "type": "string", "maxLength": 150 },
+      "address": { "type": "string", "maxLength": 250 },
+      "message": { "type": "string", "maxLength": 500 },
+      "status": { "type": "string", "maxLength": 20 },
+      "createdAt": { "type": "timestamp" }
+    },
+    "gallery": {
+      "title": { "type": "string", "maxLength": 100 },
+      "category": { "type": "string", "maxLength": 50 },
+      "imageUrl": { "type": "string", "maxLength": 1000 },
+      "createdAt": { "type": "timestamp" }
+    },
+    "announcements": {
+      "title": { "type": "string", "maxLength": 150 },
+      "content": { "type": "string", "maxLength": 500 },
+      "date": { "type": "string", "maxLength": 50 },
+      "active": { "type": "boolean" },
+      "createdAt": { "type": "timestamp" }
+    },
+    "settings": {
+      "teacherName": { "type": "string", "maxLength": 100 },
+      "experience": { "type": "string", "maxLength": 50 },
+      "methodology": { "type": "string", "maxLength": 500 },
+      "expertise": { "type": "string", "maxLength": 500 },
+      "photoUrl": { "type": "string", "maxLength": 1000 },
+      "aboutText": { "type": "string", "maxLength": 1000 },
+      "contactPhone": { "type": "string", "maxLength": 20 },
+      "address": { "type": "string", "maxLength": 300 }
+    }
+  },
+  "firestore": {
+    "enquiries": {
+      "schema": "enquiries",
+      "allowRead": true,
+      "allowWrite": true
+    },
+    "gallery": {
+      "schema": "gallery",
+      "allowRead": true,
+      "allowWrite": true
+    },
+    "announcements": {
+      "schema": "announcements",
+      "allowRead": true,
+      "allowWrite": true
+    },
+    "settings": {
+      "schema": "settings",
+      "allowRead": true,
+      "allowWrite": true
+    }
+  }
+}
