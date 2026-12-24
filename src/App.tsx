@@ -6,10 +6,11 @@ import {
   ExternalLink, ArrowRight, ShieldCheck, Star, Clock, Check, AlertCircle, 
   Image as ImageIcon, LayoutDashboard, FileText, DollarSign, Layers, Eye, Upload, Shield, Scale, FileCheck
 } from 'lucide-react';
-import { db, auth } from './firebase';
+import { db, auth, storage } from './firebase';
 import { 
   collection, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot 
 } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 
 interface Enquiry {
@@ -137,11 +138,17 @@ const DEFAULT_GALLERY: GalleryItem[] = [
 ];
 
 export default function App() {
+  const [isLoading, setIsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState('Class 11 Physics');
   const [lightboxImage, setLightboxImage] = useState<GalleryItem | null>(null);
   const [activeLegalModal, setActiveLegalModal] = useState<string | null>(null);
   const [uploadingStatus, setUploadingStatus] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Route/Path handling for Admin
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -260,7 +267,17 @@ export default function App() {
     setCurrentPath('/admin-login');
   };
 
-  const handleFileChangeToDataUrl = (e: React.ChangeEvent<HTMLInputElement>, callback: (base64: string) => void) => {
+  const uploadFileToFirebaseStorage = async (file: File, folder: string): Promise<string> => {
+    const timestamp = Date.now();
+    const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const storageRef = ref(storage, `${folder}/${timestamp}_${safeName}`);
+    setUploadingStatus(`Uploading ${file.name} to Firebase Storage...`);
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadUrl = await getDownloadURL(snapshot.ref);
+    return downloadUrl;
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, folder: string, callback: (url: string) => void) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     const file = files[0];
@@ -268,49 +285,44 @@ export default function App() {
       alert('Please select a valid image file (JPG, PNG, WEBP).');
       return;
     }
-    setUploadingStatus('Optimizing and uploading image...');
-    const reader = new FileReader();
-    reader.onload = () => {
-      callback(reader.result as string);
-      setUploadingStatus('Image uploaded and synced live!');
+    try {
+      setUploadingStatus('Uploading image to Firebase Storage...');
+      const url = await uploadFileToFirebaseStorage(file, folder);
+      callback(url);
+      setUploadingStatus('Successfully uploaded to Firebase Storage!');
       setTimeout(() => setUploadingStatus(''), 3000);
-    };
-    reader.onerror = () => {
-      setUploadingStatus('Error reading file.');
-    };
-    reader.readAsDataURL(file);
+    } catch (error: any) {
+      console.error('Storage upload error:', error);
+      alert('Failed to upload image to Firebase Storage: ' + (error.message || 'Unknown error'));
+      setUploadingStatus('');
+    }
   };
 
-  const handleMultipleFilesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMultipleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    setUploadingStatus(`Uploading ${files.length} photos in real-time...`);
+    setUploadingStatus(`Uploading ${files.length} photos to Firebase Storage...`);
 
     let loadedCount = 0;
-    Array.from(files).forEach((file, index) => {
-      if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = reader.result as string;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const url = await uploadFileToFirebaseStorage(file, 'website/gallery');
         const newItem: GalleryItem = {
           title: newGalleryTitle || file.name.replace(/\.[^/.]+$/, ""),
           category: newGalleryCat,
-          imageUrl: base64
+          imageUrl: url
         };
-        try {
-          await addDoc(collection(db, 'gallery'), newItem);
-        } catch {
-          setGallery(prev => [{ id: 'gal-' + Date.now() + '-' + index, ...newItem }, ...prev]);
-        }
+        await addDoc(collection(db, 'gallery'), newItem);
         loadedCount++;
-        if (loadedCount === files.length) {
-          setUploadingStatus('All photos uploaded and synced live!');
-          setNewGalleryTitle('');
-          setTimeout(() => setUploadingStatus(''), 3000);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch (err) {
+        console.error('Gallery upload error:', err);
+      }
+    }
+    setUploadingStatus(`Successfully uploaded ${loadedCount} photos to Firebase Storage & published live!`);
+    setNewGalleryTitle('');
+    setTimeout(() => setUploadingStatus(''), 4000);
   };
 
   const handleEnquirySubmit = async (e: React.FormEvent) => {
@@ -382,7 +394,7 @@ export default function App() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSettings(editSettings);
+    setUploadingStatus('Publishing changes to Firebase Cloud...');
     try {
       const snap = await getDocs(collection(db, 'settings'));
       if (!snap.empty) {
@@ -390,9 +402,13 @@ export default function App() {
       } else {
         await addDoc(collection(db, 'settings'), editSettings);
       }
-      alert('Changes saved and synced live across all public devices instantly!');
-    } catch {
-      alert('Changes saved locally.');
+      setSettings(editSettings);
+      setUploadingStatus('');
+      alert('Successfully published! Your website has been updated.');
+    } catch (error: any) {
+      console.error('Publish error:', error);
+      setUploadingStatus('');
+      alert('Failed to publish changes to Firebase: ' + (error.message || 'Please check connection.'));
     }
   };
 
@@ -458,6 +474,23 @@ export default function App() {
   };
 
   const isSuperAdmin = currentUser?.email === 'godrikuop@gmail.com';
+
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 z-50 bg-[#0A192F] text-white flex flex-col items-center justify-center space-y-6 transition-opacity duration-700 animate-fade-in">
+        <div className="relative">
+          <div className="w-24 h-24 rounded-full border-4 border-blue-500/20 border-t-blue-500 animate-spin"></div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Atom className="w-10 h-10 text-blue-400 animate-pulse" />
+          </div>
+        </div>
+        <div className="text-center space-y-2">
+          <h1 className="text-2xl font-black tracking-wider bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">BRILLIANT PHYSICS</h1>
+          <p className="text-xs text-blue-300 font-medium uppercase tracking-widest">Motihari, Bihar &bull; Excellence in Physics</p>
+        </div>
+      </div>
+    );
+  }
 
   // ROUTE: /admin-login
   if (currentPath === '/admin-login') {
@@ -691,7 +724,7 @@ export default function App() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Teacher Photo Upload</label>
                   <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow transition">
                     <Upload className="w-4 h-4" /> Select Teacher Photo from Device
-                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileChangeToDataUrl(e, (base64) => setEditSettings({ ...editSettings, teacherPhoto: base64 }))} />
+                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'website/teacher', (url) => setEditSettings({ ...editSettings, teacherPhoto: url }))} />
                   </label>
                 </div>
               </div>
@@ -761,7 +794,7 @@ export default function App() {
                 <div className="flex items-center gap-4">
                   <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow transition">
                     <Upload className="w-4 h-4" /> Upload Banner from Device
-                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileChangeToDataUrl(e, (base64) => setEditSettings({ ...editSettings, heroBannerUrl: base64 }))} />
+                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'website/banner', (url) => setEditSettings({ ...editSettings, heroBannerUrl: url }))} />
                   </label>
                 </div>
               </div>
@@ -917,7 +950,7 @@ export default function App() {
                 <div className="flex items-center gap-4">
                   <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow transition">
                     <Upload className="w-4 h-4" /> Select Logo from Device
-                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileChangeToDataUrl(e, (base64) => setEditSettings({ ...editSettings, logoUrl: base64 }))} />
+                    <input type="file" accept="image/*" className="hidden" onChange={e => handleFileUpload(e, 'website/logo', (url) => setEditSettings({ ...editSettings, logoUrl: url }))} />
                   </label>
                   {editSettings.logoUrl && <img src={editSettings.logoUrl} alt="Logo Preview" className="w-12 h-12 rounded-xl object-cover border" />}
                 </div>
