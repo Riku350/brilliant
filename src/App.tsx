@@ -106,13 +106,13 @@ const DEFAULT_SETTINGS: SiteSettings = {
   teacherBio: "With over 12+ years of dedicated teaching experience in Chandmari, Motihari, Er. R. K. Singh specializes in simplifying complex physical phenomena into intuitive concepts for board and competitive exams.",
   aboutDescription: "Brilliant Physics is Motihari's premier coaching institute dedicated to foundational clarity and top-tier academic results in Physics.",
   
-  contactPhone: "7948687914",
-  whatsappNumber: "7948687914",
+  contactPhone: "6203094573",
+  whatsappNumber: "6203094573",
   address: "Chandmari, Laxmipur, Motihari – 845401, Bihar, India",
 
   seoTitle: "Brilliant Physics | Premier Physics Coaching in Motihari",
   seoDescription: "Learn Physics, Build Concepts, Achieve Excellence with Brilliant Physics coaching institute in Chandmari, Motihari, Bihar.",
-  announcementBar: "Admissions Open for Class 10, 11 & 12 Physics (Fee: ₹5,500/Year) | Call: 7948687914",
+  announcementBar: "Admissions Open for Class 10, 11 & 12 Physics (Fee: ₹5,500/Year) | Call: 6203094573",
 
   privacyPolicy: "At Brilliant Physics, we collect necessary personal information such as student name, parent name, mobile number, and school details solely for admission enquiries and academic counseling. Data is securely stored and protected in accordance with the Digital Personal Data Protection Act, 2023. We never sell or share student data with third parties.",
   termsConditions: "By accessing our website and submitting an admission enquiry, you agree to abide by Brilliant Physics coaching rules, fee schedules, and academic discipline. All study materials and notes are protected by copyright.",
@@ -1368,7 +1368,7 @@ export default function App() {
             </ul>
           </div>
 
-          {/* Column 4: Legal Information + Professional Admin Login Button */}
+          {/* Column 4: Legal Information */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">Legal Information</h4>
             <ul className="space-y-2 text-xs text-slate-400">
@@ -1382,15 +1382,6 @@ export default function App() {
               <li><button onClick={() => setActiveLegalModal('grievancePolicy')} className="hover:text-white transition text-left">Grievance Redressal Policy</button></li>
               <li><button onClick={() => setActiveLegalModal('copyrightPolicy')} className="hover:text-white transition text-left">Copyright Policy</button></li>
             </ul>
-
-            <div className="pt-2">
-              <button 
-                onClick={() => { window.history.pushState({}, '', '/admin'); setCurrentPath('/admin'); }}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl border border-slate-700 shadow-md transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
-              >
-                <Lock className="w-3.5 h-3.5 text-blue-400" /> Admin Login
-              </button>
-            </div>
           </div>
 
         </div>
@@ -1398,7 +1389,7 @@ export default function App() {
         {/* Bottom Footer */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <p>&copy; 2026 {settings.instituteName}. All Rights Reserved.</p>
-          <p>Location: Chandmari, Laxmipur, Motihari – 845401, Bihar, India | Phone: 7948687914</p>
+          <p>Location: Chandmari, Laxmipur, Motihari – 845401, Bihar, India | Phone: 6203094573</p>
         </div>
       </footer>
 
@@ -1456,7 +1447,7 @@ export default function App() {
       <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end pointer-events-auto">
         {/* WhatsApp Button */}
         <a
-          href="https://wa.me/917948687914?text=Hello%20Brilliant%20Physics%2C%20I%20want%20to%20enquire%20about%20Physics%20admission.%20Please%20share%20batch%20details%20for%20Class%2010%2C%2011%20or%2012."
+          href="https://wa.me/916203094573?text=Hello%20Brilliant%20Physics%2C%20I%20want%20to%20enquire%20about%20Physics%20admission.%20Please%20share%20batch%20details%20for%20Class%2010%2C%2011%20or%2012."
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Us on WhatsApp"
@@ -1473,7 +1464,7 @@ export default function App() {
 
         {/* Call Now Button */}
         <a
-          href="tel:+917948687914"
+          href="tel:+916203094573"
           aria-label="Call Brilliant Physics"
           className="group relative flex items-center bg-blue-600 hover:bg-blue-700 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-2xl transition transform hover:scale-110 duration-300"
         >
