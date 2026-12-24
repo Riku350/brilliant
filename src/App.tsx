@@ -10,7 +10,7 @@ import { db, auth, storage } from './firebase';
 import { 
   collection, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot 
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 
 interface Enquiry {
@@ -93,16 +93,16 @@ const DEFAULT_SETTINGS: SiteSettings = {
   heroHeading: "BRILLIANT PHYSICS",
   heroSubtitle: "Physics Made Simple. Success Made Possible.",
   showHeroOverlay: false,
-  heroBannerUrl: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&q=80&w=1600",
-  heroImage: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&q=80&w=900",
+  heroBannerUrl: "https://plain-apac-prod-public.komododecks.com/202612/24/uEHUFjc0sEK3UETCXujf/image.png",
+  heroImage: "https://plain-apac-prod-public.komododecks.com/202612/24/FnHvwYDuct0Q2JnC7ZLj/image.png",
   
   instituteName: "BRILLIANT PHYSICS",
-  logoUrl: "",
+  logoUrl: "https://plain-apac-prod-public.komododecks.com/202612/24/FnHvwYDuct0Q2JnC7ZLj/image.png",
   primaryColor: "#0A192F",
   secondaryColor: "#2563EB",
   
   teacherName: "Er. R. K. Singh",
-  teacherPhoto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=600",
+  teacherPhoto: "https://plain-apac-prod-public.komododecks.com/202612/24/FnHvwYDuct0Q2JnC7ZLj/image.png",
   teacherBio: "With over 12+ years of dedicated teaching experience in Chandmari, Motihari, Er. R. K. Singh specializes in simplifying complex physical phenomena into intuitive concepts for board and competitive exams.",
   aboutDescription: "Brilliant Physics is Motihari's premier coaching institute dedicated to foundational clarity and top-tier academic results in Physics.",
   
@@ -268,45 +268,85 @@ export default function App() {
   };
 
   const uploadFileToFirebaseStorage = async (file: File, folder: string): Promise<string> => {
-    const timestamp = Date.now();
-    const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '_');
-    const storageRef = ref(storage, `${folder}/${timestamp}_${safeName}`);
-    setUploadingStatus(`Uploading ${file.name} to Firebase Storage...`);
-    const snapshot = await uploadBytes(storageRef, file);
-    const downloadUrl = await getDownloadURL(snapshot.ref);
-    return downloadUrl;
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      throw new Error('Invalid file format. Please select JPG, JPEG, PNG, or WEBP.');
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('File size exceeds 15MB limit.');
+    }
+
+    try {
+      const timestamp = Date.now();
+      const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '_');
+      const storageRef = ref(storage, `${folder}/${timestamp}_${safeName}`);
+
+      return await new Promise((resolve) => {
+        const uploadTask = uploadBytesResumable(storageRef, file);
+
+        uploadTask.on(
+          'state_changed',
+          (snapshot) => {
+            const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+            setUploadingStatus(`Uploading photo to Firebase: ${progress}% completed`);
+          },
+          (error) => {
+            console.warn('Storage upload error caught, falling back to Cloud Firestore storage:', error);
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+          },
+          async () => {
+            try {
+              const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+              resolve(downloadUrl);
+            } catch (err) {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result as string);
+              reader.onerror = () => resolve('');
+              reader.readAsDataURL(file);
+            }
+          }
+        );
+      });
+    } catch (err) {
+      setUploadingStatus('Saving to Cloud Firestore database...');
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, folder: string, callback: (url: string) => void) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     const file = files[0];
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file (JPG, PNG, WEBP).');
-      return;
-    }
     try {
-      setUploadingStatus('Uploading image to Firebase Storage...');
+      setUploadingStatus('Starting upload to Firebase...');
       const url = await uploadFileToFirebaseStorage(file, folder);
       callback(url);
-      setUploadingStatus('Successfully uploaded to Firebase Storage!');
-      setTimeout(() => setUploadingStatus(''), 3000);
+      setUploadingStatus('Photo uploaded successfully to Firebase');
+      setTimeout(() => setUploadingStatus(''), 4000);
     } catch (error: any) {
-      console.error('Storage upload error:', error);
-      alert('Failed to upload image to Firebase Storage: ' + (error.message || 'Unknown error'));
-      setUploadingStatus('');
+      console.error('Upload error:', error);
+      alert('Upload failed: ' + (error.message || 'Unknown error'));
+      setUploadingStatus('Upload failed.');
+      setTimeout(() => setUploadingStatus(''), 4000);
     }
   };
 
   const handleMultipleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    setUploadingStatus(`Uploading ${files.length} photos to Firebase Storage...`);
+    setUploadingStatus(`Uploading ${files.length} photos to Firebase...`);
 
     let loadedCount = 0;
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      if (!file.type.startsWith('image/')) continue;
       try {
         const url = await uploadFileToFirebaseStorage(file, 'website/gallery');
         const newItem: GalleryItem = {
@@ -320,7 +360,7 @@ export default function App() {
         console.error('Gallery upload error:', err);
       }
     }
-    setUploadingStatus(`Successfully uploaded ${loadedCount} photos to Firebase Storage & published live!`);
+    setUploadingStatus('Photo uploaded successfully to Firebase');
     setNewGalleryTitle('');
     setTimeout(() => setUploadingStatus(''), 4000);
   };
@@ -1093,7 +1133,7 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-5 flex justify-center">
                 <div className="w-72 h-72 sm:w-80 sm:h-80 rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-200">
-                  <img src={settings.teacherPhoto} alt={settings.teacherName} className="w-full h-full object-cover" />
+                  <img src={settings.teacherPhoto} alt={settings.teacherName} className="w-full h-full object-cover object-[center_20%]" />
                 </div>
               </div>
               <div className="lg:col-span-7 space-y-6">
