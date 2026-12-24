@@ -1379,6 +1379,41 @@ export default function App() {
         </div>
       )}
 
+      {/* Floating Action Buttons (WhatsApp & Call) */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end pointer-events-auto">
+        {/* WhatsApp Button */}
+        <a
+          href="https://wa.me/917948687914?text=Hello%20Brilliant%20Physics%2C%20I%20want%20to%20enquire%20about%20Physics%20admission.%20Please%20share%20batch%20details%20for%20Class%2010%2C%2011%20or%2012."
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat with Us on WhatsApp"
+          className="group relative flex items-center bg-[#25D366] hover:bg-[#20ba5a] text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-2xl transition transform hover:scale-110 duration-300"
+        >
+          <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7 fill-white text-[#25D366]" />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 ease-in-out font-bold text-xs sm:text-sm px-0 group-hover:px-2">
+            Chat with Us
+          </span>
+          <span className="absolute right-full mr-3 hidden sm:group-hover:block bg-slate-900 text-white text-[11px] font-bold py-1 px-2.5 rounded-lg shadow-lg whitespace-nowrap">
+            Chat with Us
+          </span>
+        </a>
+
+        {/* Call Now Button */}
+        <a
+          href="tel:+917948687914"
+          aria-label="Call Brilliant Physics"
+          className="group relative flex items-center bg-blue-600 hover:bg-blue-700 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-2xl transition transform hover:scale-110 duration-300"
+        >
+          <Phone className="w-6 h-6 sm:w-7 sm:h-7 animate-pulse" />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 ease-in-out font-bold text-xs sm:text-sm px-0 group-hover:px-2">
+            Call Now
+          </span>
+          <span className="absolute right-full mr-3 hidden sm:group-hover:block bg-slate-900 text-white text-[11px] font-bold py-1 px-2.5 rounded-lg shadow-lg whitespace-nowrap">
+            Call Brilliant Physics
+          </span>
+        </a>
+      </div>
+
     </div>
   );
 }
